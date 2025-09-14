@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GoalPlanner — Financial Goal & EMI Calculator (plain HTML)</title>
+  <style>
+    :root{
+      --bg:#080808;
+      --panel:#0f1720;
+      --muted:#9aa3b2;
+      --accent1:#7c3aed;
+      --accent2:#3b82f6;
+      --good:#16a34a;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#000 0%, #071025 100%);color:#e6eef8}
+    .wrap{max-width:1200px;margin:18px auto;padding:18px}
+    header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent2),var(--accent1));display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:18px;box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+    h1{margin:0;font-size:20px}
+    .sub{color:var(--muted);font-size:13px}
+    .grid{display:grid;gap:16px}
+    .cols-2{grid-template-columns:360px 1fr}
+    .panel{background:var(--panel);border-radius:12px;padding:14px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+    input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .row{display:flex;gap:8px}
+    .btn{padding:8px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+    .primary{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:white}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    .goal-list{display:flex;flex-direction:column;gap:10px;max-height:42vh;overflow:auto;padding-right:6px}
+    .goal-card{border-radius:10px;padding:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+    .goal-card.active{box-shadow:0 8px 30px rgba(124,58,237,0.12)}
+    .icon{width:40px;height:40px;border-radius:8px;background:var(--glass);display:flex;align-items:center;justify-content:center;margin-right:8px}
+    .flex{display:flex;align-items:center}
+    .muted{color:var(--muted)}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03)}
+    .pill{background:rgba(255,255,255,0.02);padding:8px;border-radius:10px}
+    /* small doodles animation */
+    .doodle{display:inline-block;transform-origin:center;animation:float 5s ease-in-out infinite}
+    @keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+    /* modal */
+    .backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:90}
+    .modal{background:linear-gradient(180deg,#071427,#0b1220);padding:16px;border-radius:12px;max-width:420px;width:94%;box-shadow:0 30px 90px rgba(2,6,23,0.8)}
+    .small{font-size:12px;color:var(--muted)}
+    .right{margin-left:auto}
+    footer{color:var(--muted);font-size:13px;text-align:center;margin-top:12px}
+    @media(max-width:980px){ .cols-2{grid-template-columns:1fr} .wrap{padding:12px} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">GP</div>
+      <div>
+        <h1>GoalPlanner</h1>
+        <div class="sub">Financial Goal & EMI Calculator — no-install HTML app</div>
+      </div>
+      <div style="margin-left:auto" class="small muted">Data stored locally in your browser</div>
+    </header>
+
+    <!-- PROFILE SETUP (shown first) -->
+    <div id="profileStage" class="panel">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="font-size:28px" class="doodle">💼</div>
+        <div>
+          <h2 style="margin:0">Profiles</h2>
+          <div class="small muted">Create a profile to begin — profiles hold goals & settings.</div>
+        </div>
+      </div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px dashed rgba(255,255,255,0.03)" />
+      <div style="display:flex;gap:10px;align-items:center">
+        <input id="profileNameInput" type="text" placeholder="Profile name (e.g. Parth's Goals)" />
+        <button id="createProfileBtn" class="btn primary">Create</button>
+        <select id="profileSelect" style="min-width:220px">
+          <option value="">-- select profile --</option>
+        </select>
+        <button id="openProfileBtn" class="btn ghost">Open</button>
+        <button id="deleteProfileBtn" class="btn" style="background:rgba(255,10,10,0.06);border:1px solid rgba(255,255,255,0.03);color:var(--bad)">Delete</button>
+      </div>
+
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+        <input id="importProfilesFile" type="file" accept="application/json" />
+        <button id="exportAllBtn" class="btn ghost">Export All Profiles</button>
+        <div class="small muted" style="margin-left:auto">Tip: profiles for different family members or financial personas.</div>
+      </div>
+    </div>
+
+    <!-- MAIN APP (hidden until profile open) -->
+    <div id="appStage" class="grid cols-2" style="margin-top:14px;display:none">
+      <!-- LEFT: Profiles & Goals -->
+      <aside class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h3 style="margin:0">Profile: <span id="activeProfileLabel" class="muted">—</span></h3>
+            <div class="small muted">Manage goals for this profile</div>
+          </div>
+          <div class="icon doodle">🎯</div>
+        </div>
+
+        <hr style="margin:10px 0;border:none;border-top:1px dashed rgba(255,255,255,0.03)" />
+
+        <div>
+          <label>New goal</label>
+          <div style="display:flex;gap:8px">
+            <input id="newGoalName" type="text" placeholder="Goal name (e.g. Buy Car)" />
+            <input id="newGoalAmount" type="number" placeholder="Amount" style="width:120px" />
+            <input id="newGoalInfl" type="number" placeholder="% inflation" value="5" style="width:80px" />
+            <button id="addGoalBtn" class="btn primary">Add</button>
+          </div>
+          <div class="small muted" style="margin-top:8px">Enter name & current price. We'll project inflation-adjusted cost.</div>
+        </div>
+
+        <hr style="margin:10px 0;border:none;border-top:1px dashed rgba(255,255,255,0.03)" />
+
+        <h4 style="margin:8px 0">Goals</h4>
+        <div id="goalList" class="goal-list"></div>
+
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button id="exportProfileBtn" class="btn ghost">Export Profile (.json)</button>
+          <button id="resetProfileBtn" class="btn" style="background:rgba(255,10,10,0.04);color:var(--bad)">Reset</button>
+        </div>
+      </aside>
+
+      <!-- RIGHT: Dashboard -->
+      <main class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h2 style="margin:0">Financial Profile & Cashflow</h2>
+            <div class="small muted">Fill income, liabilities, saving capacity and monthly cashflow items.</div>
+          </div>
+          <div class="small muted">Profile: <strong id="activeProfileTop" style="color:var(--accent2)"></strong></div>
+        </div>
+
+        <hr style="margin:10px 0;border:none;border-top:1px dashed rgba(255,255,255,0.03)" />
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <label>Monthly income (salary + business)</label>
+            <input id="monthlyIncome" type="number" placeholder="e.g. 60000" />
+            <div class="small muted">Gross monthly earnings.</div>
+
+            <label style="margin-top:8px">Yearly passive income (rent / interest)</label>
+            <input id="yearlyPassive" type="number" />
+            <div class="small muted">Recurring yearly income — divided by 12 for monthly effect.</div>
+
+            <label style="margin-top:8px">Current monthly liabilities (existing EMIs)</label>
+            <input id="monthlyLiabilities" type="number" />
+            <div class="small muted">Sum of outstanding EMIs you already pay monthly.</div>
+          </div>
+
+          <div>
+            <label>Estimated annual salary growth (%)</label>
+            <input id="incomeGrowth" type="number" value="8"/>
+            <div class="small muted">Expected annual salary raise (%).</div>
+
+            <label style="margin-top:8px">Expected annual return on investments (%)</label>
+            <input id="investReturn" type="number" value="7"/>
+            <div class="small muted">Used to project your savings growth.</div>
+
+            <label style="margin-top:8px">Desired monthly saving for goals</label>
+            <input id="monthlySaving" type="number" />
+            <div class="small muted">Amount you can consistently set aside per month for goals.</div>
+          </div>
+        </div>
+
+        <hr style="margin:10px 0;border:none;border-top:1px dashed rgba(255,255,255,0.03)" />
+
+        <div style="background:var(--glass);padding:10px;border-radius:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>Monthly cashflow calculator</strong><div class="small muted">Enter typical monthly spends — helps compute real disposable cash.</div></div>
+            <div class="pill">Total: <strong id="cashflowTotal">₹ 0</strong></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">
+            <div><label>Rent</label><input data-cf="rent" class="cf" type="number" /></div>
+            <div><label>Groceries</label><input data-cf="groceries" class="cf" type="number" /></div>
+            <div><label>Utilities</label><input data-cf="utilities" class="cf" type="number" /></div>
+            <div><label>Transport</label><input data-cf="transport" class="cf" type="number" /></div>
+            <div><label>Insurance</label><input data-cf="insurance" class="cf" type="number" /></div>
+            <div><label>Subscriptions</label><input data-cf="subscriptions" class="cf" type="number" /></div>
+            <div><label>Education / Fees</label><input data-cf="education" class="cf" type="number" /></div>
+            <div><label>Medical</label><input data-cf="medical" class="cf" type="number" /></div>
+            <div><label>Others</label><input data-cf="others" class="cf" type="number" /></div>
+          </div>
+        </div>
+
+        <hr style="margin:10px 0;border:none;border-top:1px dashed rgba(255,255,255,0.03)" />
+
+        <div style="display:flex;gap:12px;align-items:flex-end">
+          <div style="flex:1">
+            <label>Take loan?</label>
+            <select id="useLoan">
+              <option value="no">No — Save up</option>
+              <option value="yes">Yes — Take loan / EMI</option>
+            </select>
+
+            <div id="loanInputs" style="display:none;margin-top:8px">
+              <label>Loan interest % (annual)</label>
+              <input id="loanRate" type="number" value="9" />
+              <label style="margin-top:8px">Loan tenure (years)</label>
+              <input id="loanTenure" type="number" value="5" />
+            </div>
+          </div>
+
+          <div style="width:240px">
+            <label>Target date (optional)</label>
+            <input id="targetDate" type="date" />
+            <div class="small muted">If you need the goal by a date, we'll compute required monthly savings.</div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button id="computeBtn" class="btn primary">Calculate</button>
+            <button id="resetBtn" class="btn ghost">Reset Inputs</button>
+          </div>
+        </div>
+
+        <hr style="margin:10px 0;border:none;border-top:1px dashed rgba(255,255,255,0.03)" />
+
+        <div id="results" style="display:none">
+          <h3>Results & Explanations</h3>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+            <div class="panel" style="padding:10px;background:transparent">
+              <div class="small muted">Goal (today)</div>
+              <div id="resGoalNow" style="font-weight:700;margin-top:6px">—</div>
+              <div class="small muted" style="margin-top:6px">Present price of the item — we show how inflation increases it over time.</div>
+            </div>
+
+            <div class="panel" style="padding:10px;background:transparent">
+              <div class="small muted">Years to afford (saving)</div>
+              <div id="resYears" style="font-weight:700;margin-top:6px">—</div>
+              <div class="small muted" style="margin-top:6px">How many years you'd need saving the entered monthly amount (with assumed returns) to reach the inflation-adjusted cost.</div>
+            </div>
+
+            <div class="panel" style="padding:10px;background:transparent">
+              <div class="small muted">Monthly required for deadline</div>
+              <div id="resRequired" style="font-weight:700;margin-top:6px">—</div>
+              <div class="small muted" style="margin-top:6px">If you gave a deadline, how much to save monthly to meet it (considers investment returns).</div>
+            </div>
+
+            <div class="panel" style="grid-column:1 / span 3; padding:10px;background:transparent">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div class="small muted">Cashflow after proposed plan</div>
+                <div id="resCashAfter" style="font-weight:800">—</div>
+              </div>
+              <div class="small muted" style="margin-top:6px">Leftover monthly cash after paying liabilities, EMI (if any), your monthly saving, and all monthly expenses. If negative: shortfall.</div>
+            </div>
+
+            <div id="loanBlock" class="panel" style="grid-column:1 / span 3; padding:10px;background:transparent;display:none">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div>
+                  <div class="small muted">Loan EMI (if loan)</div>
+                  <div id="resEMI" style="font-weight:800">—</div>
+                </div>
+                <div id="loanBadge" class="pill">—</div>
+              </div>
+              <div class="small muted" style="margin-top:6px">We compare EMI vs available debt capacity. If EMI ≥ 25% of capacity we show a warning. Discuss with CA for larger tenures or bigger downpayment.</div>
+            </div>
+
+            <div class="panel" style="grid-column:1 / span 3">
+              <div class="small muted">10-year projection (inflated cost vs projected saved)</div>
+              <div style="margin-top:8px;overflow:auto;background:#000;padding:8px;border-radius:8px">
+                <table>
+                  <thead><tr class="muted"><th>Year</th><th>Inflated cost</th><th>Projected saved</th></tr></thead>
+                  <tbody id="projTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button id="saveGoalBtn" class="btn ghost">Save goal data</button>
+            <button id="deleteGoalBtn" class="btn" style="background:rgba(255,10,10,0.04);color:var(--bad)">Delete goal</button>
+            <button id="downloadGoalBtn" class="btn ghost">Download goal (.json)</button>
+            <button id="duplicateGoalBtn" class="btn ghost">Duplicate</button>
+            <button id="printBtn" class="btn primary" style="margin-left:auto">Export / Print</button>
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+    <footer>
+      Built with plain HTML/CSS/JS — export & backup regularly.
+    </footer>
+  </div>
+
+  <!-- Modal mount -->
+  <div id="modalRoot"></div>
+
+  <script>
+    // ---------- Utilities ----------
+    const $ = id => document.getElementById(id);
+    const qs = (sel, root=document) => root.querySelector(sel);
+    const qsa = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const fmtCurr = v => { return '₹ ' + (Number.isFinite(v) ? v.toLocaleString(undefined,{maximumFractionDigits:2}) : Number(v).toLocaleString()); };
+    const safeNum = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+    // ---------- State ----------
+    let state = { profiles: {} , activeProfile: null, activeGoalId: null };
+
+    function loadState(){
+      try {
+        const raw = localStorage.getItem('gp_profiles') || '{}';
+        state.profiles = JSON.parse(raw);
+      } catch(e){
+        state.profiles = {};
+      }
+    }
+    function saveState(){
+      try { localStorage.setItem('gp_profiles', JSON.stringify(state.profiles)); } catch(e){ console.warn('save failed', e); }
+    }
+
+    // ---------- Profile UI bind ----------
+    function refreshProfileSelect(){
+      const sel = $('profileSelect');
+      sel.innerHTML = '<option value="">-- select profile --</option>';
+      Object.keys(state.profiles).forEach(name=>{
+        const opt = document.createElement('option'); opt.value = name; opt.textContent = name; sel.appendChild(opt);
+      });
+    }
+    function openProfile(name){
+      if(!name || !state.profiles[name]) return alert('Profile not found');
+      state.activeProfile = name;
+      state.activeGoalId = null;
+      $('profileStage').style.display = 'none';
+      $('appStage').style.display = 'grid';
+      $('activeProfileLabel').textContent = name;
+      $('activeProfileTop').textContent = name;
+      renderGoalList();
+      clearFinancialForm(); // blank until user loads from goal or sets values
+      $('results').style.display = 'none';
+    }
+
+    // ---------- Profile actions ----------
+    $('createProfileBtn').addEventListener('click', ()=>{
+      const name = $('profileNameInput').value.trim();
+      if(!name) return alert('Enter profile name');
+      if(state.profiles[name]) return alert('Profile exists');
+      state.profiles[name] = { goals: {}, profileData: {} };
+      saveState(); refreshProfileSelect();
+      openProfile(name);
+      alert('Profile created and opened: ' + name);
+    });
+    $('openProfileBtn').addEventListener('click', ()=> {
+      const name = $('profileSelect').value || $('profileNameInput').value.trim();
+      if(!name) return alert('Choose or type a profile to open');
+      if(!state.profiles[name]) return alert('Profile not found');
+      openProfile(name);
+    });
+    $('deleteProfileBtn').addEventListener('click', ()=>{
+      const name = $('profileSelect').value || $('profileNameInput').value.trim();
+      if(!name) return alert('Enter/select a profile name');
+      if(!state.profiles[name]) return alert('Profile not found');
+      if(!confirm('Delete profile "'+name+'"? This removes all goals.')) return;
+      delete state.profiles[name];
+      saveState(); refreshProfileSelect();
+      alert('Profile deleted: ' + name);
+    });
+    $('exportAllBtn').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify({profiles: state.profiles, exportedAt: new Date().toISOString()},null,2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='goalplanner-profiles-'+Date.now()+'.json'; a.click(); URL.revokeObjectURL(url);
+    });
+    $('importProfilesFile').addEventListener('change', (e)=>{
+      const f = e.target.files && e.target.files[0]; if(!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const json = JSON.parse(ev.target.result);
+          if(json.profiles) state.profiles = json.profiles; else state.profiles = json;
+          saveState(); refreshProfileSelect(); alert('Import successful');
+        } catch(err){ alert('Import failed: ' + err.message); }
+      };
+      r.readAsText(f);
+    });
+
+    // ---------- Goals ----------
+    function renderGoalList(){
+      const container = $('goalList'); container.innerHTML = '';
+      if(!state.activeProfile) { container.innerHTML = '<div class="small muted">Open a profile first</div>'; return; }
+      const goals = state.profiles[state.activeProfile].goals || {};
+      const keys = Object.keys(goals);
+      if(keys.length===0){ container.innerHTML = '<div class="small muted">No goals yet</div>'; return; }
+      keys.forEach(id=>{
+        const g = goals[id];
+        const div = document.createElement('div'); div.className = 'goal-card' + (state.activeGoalId===id? ' active':'');
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>${escapeHtml(g.name)}</strong><div class="small muted">₹ ${Number(g.amount).toLocaleString()} • infl ${g.inflation}%</div></div>
+          <div class="small muted">${(g.createdAt||'').slice(0,10)}</div>
+        </div>`;
+        div.addEventListener('click', ()=>{
+          state.activeGoalId = id;
+          renderGoalList();
+          loadGoalToForm(id);
+        });
+        container.appendChild(div);
+      });
+    }
+
+    $('addGoalBtn').addEventListener('click', ()=>{
+      const prof = state.activeProfile; if(!prof) return alert('Open a profile first');
+      const name = $('newGoalName').value.trim(); const amount = safeNum($('newGoalAmount').value); const infl = safeNum($('newGoalInfl').value) || 5;
+      if(!name || amount<=0) return alert('Enter valid goal name & amount');
+      const id = 'g-'+Date.now();
+      if(!state.profiles[prof].goals) state.profiles[prof].goals = {};
+      state.profiles[prof].goals[id] = { id, name, amount, inflation: infl, createdAt: (new Date()).toISOString(), data: {} };
+      saveState();
+      state.activeGoalId = id;
+      renderGoalList();
+      loadGoalToForm(id);
+      $('newGoalName').value=''; $('newGoalAmount').value=''; $('newGoalInfl').value='5';
+      alert('Goal added');
+    });
+
+    function loadGoalToForm(id){
+      const prof = state.activeProfile; if(!prof) return;
+      const goal = (state.profiles[prof].goals || {})[id];
+      if(!goal) return alert('Goal not found');
+      // populate some fields from saved goal.data if present
+      $('resGoalNow').textContent = '₹ ' + Number(goal.amount).toLocaleString();
+      // If profile had previously saved financial inputs, load them
+      const pd = state.profiles[prof].profileData || {};
+      $('monthlyIncome').value = pd.monthlyIncome || '';
+      $('yearlyPassive').value = pd.yearlyPassive || '';
+      $('monthlyLiabilities').value = pd.monthlyLiabilities || '';
+      $('incomeGrowth').value = pd.incomeGrowth || 8;
+      $('investReturn').value = pd.investReturn || 7;
+      $('monthlySaving').value = pd.monthlySaving || '';
+      $('monthlySaving').value = pd.monthlySaving || $('monthlySaving').value;
+      $('liquidSavings') && ($('liquidSavings').value = pd.liquidSavings || '');
+      // show results area reset
+      $('results').style.display='none';
+    }
+
+    // export profile
+    $('exportProfileBtn').addEventListener('click', ()=>{
+      if(!state.activeProfile) return alert('Open a profile first');
+      const data = state.profiles[state.activeProfile];
+      if(!data) return alert('Profile data missing');
+      const blob = new Blob([JSON.stringify({profileName: state.activeProfile, profile:data},null,2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=(state.activeProfile||'profile')+'.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    $('resetProfileBtn').addEventListener('click', ()=>{
+      if(!state.activeProfile) return alert('Open a profile first');
+      if(!confirm('Reset this profile (remove all goals)?')) return;
+      delete state.profiles[state.activeProfile];
+      saveState(); state.activeProfile = null; state.activeGoalId = null;
+      $('appStage').style.display='none'; $('profileStage').style.display='block';
+      refreshProfileSelect();
+    });
+
+    // ---------- Cashflow inputs ----------
+    function computeCashflowTotal(){
+      const inputs = qsa('.cf');
+      let total = 0;
+      inputs.forEach(inp => total += safeNum(inp.value));
+      $('cashflowTotal').textContent = '₹ ' + total.toLocaleString();
+      return total;
+    }
+    qsa('.cf').forEach(inp => inp.addEventListener('input', computeCashflowTotal));
+
+    // ---------- Loan inputs toggle ----------
+    $('useLoan').addEventListener('change', (e)=>{
+      $('loanInputs').style.display = e.target.value === 'yes' ? 'block' : 'none';
+    });
+
+    // ---------- Calculation logic ----------
+    function compute() {
+      if(!state.activeProfile) return alert('Open a profile and select a goal first');
+      const prof = state.activeProfile;
+      const gid = state.activeGoalId;
+      if(!gid) return alert('Select a goal first from the left');
+      const goal = (state.profiles[prof].goals||{})[gid];
+      if(!goal) return alert('Goal data missing');
+
+      // collect inputs
+      const monthlyIncome = safeNum($('monthlyIncome').value);
+      const yearlyPassive = safeNum($('yearlyPassive').value);
+      const monthlyLiabilities = safeNum($('monthlyLiabilities').value);
+      const incomeGrowth = safeNum($('incomeGrowth').value)/100;
+      const investReturn = safeNum($('investReturn').value)/100;
+      const monthlySaving = safeNum($('monthlySaving').value);
+      const liquidSavings = safeNum($('liquidSavings') ? $('liquidSavings').value : 0); // optional
+      const infl = safeNum($('newGoalInfl').value) || safeNum(goal.inflation) || 5;
+      const inflRate = infl/100;
+      const useLoan = $('useLoan').value === 'yes';
+      const loanRate = safeNum($('loanRate').value);
+      const loanTenure = safeNum($('loanTenure').value);
+
+      // persist basic profileData for convenience
+      state.profiles[prof].profileData = {
+        monthlyIncome, yearlyPassive, monthlyLiabilities, incomeGrowth: incomeGrowth*100, investReturn: investReturn*100, monthlySaving, liquidSavings
+      };
+      saveState();
+
+      // helpers
+      const targetFunc = years => Number(goal.amount) * Math.pow(1 + inflRate, years);
+      const r = investReturn;
+      function savingsAfterYears(years){
+        if(r<=0) return liquidSavings + monthlySaving*12*years;
+        const monthlyR = Math.pow(1+r,1/12)-1;
+        const factor = (Math.pow(1+monthlyR,12*years)-1)/(monthlyR || 1);
+        return liquidSavings*Math.pow(1+r,years) + monthlySaving*factor;
+      }
+
+      // yearsToSave
+      let yearsToSave = null;
+      if(monthlySaving<=0 && liquidSavings < targetFunc(0)) yearsToSave = Infinity;
+      else {
+        for(let y=0;y<=50;y+=0.25){
+          if(savingsAfterYears(y) >= targetFunc(y)){ yearsToSave = y; break; }
+        }
+      }
+
+      // loan scenario
+      let loanObj = null;
+      const cashflowTotal = computeCashflowTotal();
+      if(useLoan){
+        // loan principal assumed as today's inflated price minus liquid savings
+        const targetToday = targetFunc(0);
+        const principal = Math.max(0, targetToday - liquidSavings);
+        const emi = computeEMI(principal, loanRate, loanTenure);
+        const availableForDebt = Math.max(0, monthlyIncome - monthlyLiabilities - cashflowTotal);
+        const monthlyCashAfter = monthlyIncome - monthlyLiabilities - emi - monthlySaving - cashflowTotal;
+        const ratio = availableForDebt>0 ? (emi / availableForDebt) : 1;
+        loanObj = { principal, emi, monthlyCashAfter, availableForDebt, ratio, ok: ratio < 0.25 };
+      }
+
+      // required monthly to deadline
+      let requiredMonthlyToDeadline = null;
+      const tdVal = $('targetDate').value;
+      if(tdVal){
+        const now = new Date(); const td = new Date(tdVal);
+        const diffYears = (td - now) / (1000*60*60*24*365);
+        if(diffYears > 0){
+          const futureTarget = targetFunc(diffYears);
+          if(r<=0) requiredMonthlyToDeadline = Math.max(0, (futureTarget - liquidSavings)/(12*diffYears));
+          else {
+            const monthlyR = Math.pow(1+r,1/12)-1;
+            const factor = (Math.pow(1+monthlyR,12*diffYears)-1)/(monthlyR || 1);
+            const needed = futureTarget - liquidSavings*Math.pow(1+r,diffYears);
+            requiredMonthlyToDeadline = Math.max(0, needed / factor);
+          }
+        }
+      }
+
+      // prepare results
+      const results = {
+        currentGoalAmount: Number(goal.amount),
+        inflPercent: infl,
+        investReturnPercent: investReturn*100,
+        monthlySaving,
+        liquidSavings,
+        yearsToSave,
+        loan: loanObj,
+        requiredMonthlyToDeadline,
+        cashflowTotal
+      };
+
+      // render results
+      renderResults(results);
+    }
+
+    function renderResults(res){
+      $('results').style.display = 'block';
+      $('resGoalNow').textContent = '₹ ' + Number(res.currentGoalAmount).toLocaleString();
+      $('resYears').textContent = (res.yearsToSave===Infinity)? 'Not achievable' : (typeof res.yearsToSave === 'number' ? (Math.round(res.yearsToSave*12)/12)+' yrs' : '—');
+      $('resRequired').textContent = res.requiredMonthlyToDeadline ? '₹ ' + Math.round(res.requiredMonthlyToDeadline).toLocaleString() : '—';
+
+      const cashAfter = safeNum($('monthlyIncome').value) - safeNum($('monthlyLiabilities').value) - (res.loan ? res.loan.emi : 0) - res.monthlySaving - res.cashflowTotal;
+      $('resCashAfter').textContent = '₹ ' + Math.round(cashAfter).toLocaleString();
+
+      if(res.loan){
+        $('loanBlock').style.display = 'block';
+        $('resEMI').textContent = '₹ ' + Math.round(res.loan.emi).toLocaleString();
+        const badge = $('loanBadge');
+        badge.textContent = (res.loan.ok? 'Affordable' : 'May strain cashflow') + ' (' + Math.round(res.loan.ratio*100) + '%)';
+        badge.style.backgroundColor = res.loan.ok ? 'var(--good)' : 'var(--warn)';
+        badge.style.color = '#fff';
+        if(!res.loan.ok) showLoanAdvice(false, res.loan.ratio, res.loan.emi, res.loan.availableForDebt);
+      } else {
+        $('loanBlock').style.display = 'none';
+      }
+
+      // build projection table (10 years)
+      const tbody = $('projTable'); tbody.innerHTML = '';
+      const base = res.currentGoalAmount; const infl = res.inflPercent/100; const r = res.investReturnPercent/100;
+      for(let i=0;i<=10;i++){
+        const year = new Date().getFullYear() + i;
+        const inflated = Math.round(base * Math.pow(1+infl, i));
+        let saved=0;
+        if(r<=0) saved = Math.round(res.liquidSavings + res.monthlySaving*12*i);
+        else {
+          const monthlyR = Math.pow(1+r,1/12)-1;
+          const factor = (Math.pow(1+monthlyR,12*i)-1)/(monthlyR || 1);
+          saved = Math.round(res.liquidSavings*Math.pow(1+r,i) + res.monthlySaving*factor);
+        }
+        const tr = document.createElement('tr'); tr.innerHTML = `<td>${year}</td><td>₹ ${inflated.toLocaleString()}</td><td>₹ ${saved.toLocaleString()}</td>`;
+        tbody.appendChild(tr);
+      }
+
+      // store last compute data in profile (non-destructive)
+      if(state.activeProfile){
+        state.profiles[state.activeProfile].lastCompute = { computedAt: new Date().toISOString() };
+        saveState();
+      }
+    }
+
+    // ---------- EMI helper ----------
+    function computeEMI(principal, annualRatePercent, tenureYears){
+      const rMonthly = (safeNum(annualRatePercent)/100)/12;
+      const n = Math.max(1, Math.round(safeNum(tenureYears)*12));
+      if(principal<=0) return 0;
+      if(rMonthly===0) return principal / n;
+      const emi = principal * (rMonthly * Math.pow(1+rMonthly,n)) / (Math.pow(1+rMonthly,n)-1);
+      return emi;
+    }
+
+    // ---------- Loan advice modal ----------
+    function showLoanAdvice(isGood, ratio, emi, available){
+      const root = $('modalRoot'); root.innerHTML = '';
+      const bp = document.createElement('div'); bp.className = 'backdrop';
+      const m = document.createElement('div'); m.className = 'modal';
+      const emoji = isGood? '✅' : '⚠️';
+      const title = isGood? 'Loan looks reasonably affordable' : 'Loan may strain your cashflow';
+      m.innerHTML = `<div style="font-size:28px;margin-bottom:8px">${emoji}</div><h3 style="margin:0">${title}</h3>
+        <p class="small muted" style="margin-top:8px">EMI = ₹ ${Math.round(emi).toLocaleString()} per month.<br/>Available for debt after liabilities & expenses: ₹ ${Math.round(available).toLocaleString()}. This EMI is ${Math.round(ratio*100)}% of that.</p>
+        <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button id="modalOk" class="btn primary">Got it</button></div>`;
+      bp.appendChild(m); root.appendChild(bp);
+      $('modalOk').addEventListener('click', ()=> root.innerHTML='');
+    }
+
+    // ---------- goal actions: save, delete, download, duplicate, print ----------
+    $('saveGoalBtn').addEventListener('click', ()=>{
+      if(!state.activeProfile || !state.activeGoalId) return alert('Select a goal first');
+      // persist any additional data such as monthlySaving into goal.data if desired
+      const prof = state.activeProfile; const gid = state.activeGoalId;
+      state.profiles[prof].goals[gid].data = state.profiles[prof].goals[gid].data || {};
+      state.profiles[prof].goals[gid].data.monthlySaving = safeNum($('monthlySaving').value);
+      saveState();
+      alert('Goal saved');
+    });
+
+    $('deleteGoalBtn').addEventListener('click', ()=>{
+      if(!state.activeProfile || !state.activeGoalId) return alert('Select a goal first');
+      if(!confirm('Delete this goal?')) return;
+      delete state.profiles[state.activeProfile].goals[state.activeGoalId];
+      saveState(); state.activeGoalId = null; renderGoalList(); $('results').style.display = 'none';
+    });
+
+    $('downloadGoalBtn').addEventListener('click', ()=>{
+      if(!state.activeProfile || !state.activeGoalId) return alert('Select a goal first');
+      const g = state.profiles[state.activeProfile].goals[state.activeGoalId];
+      if(!g) return alert('Goal not found');
+      const blob = new Blob([JSON.stringify(g,null,2)],{type:'application/json'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=(g.name||'goal')+'.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    $('duplicateGoalBtn').addEventListener('click', ()=>{
+      if(!state.activeProfile || !state.activeGoalId) return alert('Select a goal first');
+      const src = state.profiles[state.activeProfile].goals[state.activeGoalId];
+      if(!src) return alert('Goal not found');
+      const id = 'g-'+Date.now(); const copy = JSON.parse(JSON.stringify(src)); copy.id=id; copy.name = src.name + ' (copy)';
+      state.profiles[state.activeProfile].goals[id] = copy; saveState(); renderGoalList(); alert('Duplicated');
+    });
+
+    $('printBtn').addEventListener('click', ()=>{
+      if(!state.activeProfile || !state.activeGoalId) return alert('Select a goal first');
+      const g = state.profiles[state.activeProfile].goals[state.activeGoalId];
+      const html = buildPrintable(g, state.activeProfile);
+      const w = window.open('', '_blank'); if(!w) return alert('Popup blocked'); w.document.write(html); w.document.close();
+    });
+
+    function buildPrintable(goal, prof){
+      if(!goal) return '<!doctype html><html><body><p>No goal</p></body></html>';
+      const d = goal.data || {};
+      const rows = [
+        ['Profile', prof],
+        ['Goal', goal.name],
+        ['Amount (today)', '₹ ' + (goal.amount||0).toLocaleString()],
+        ['Monthly saving (entered)', '₹ ' + (d.monthlySaving || 0).toLocaleString()]
+      ];
+      let tableRows = '';
+      for(const r of rows) tableRows += `<tr><th style="text-align:left;padding:8px;border-bottom:1px solid #eee">${r[0]}</th><td style="padding:8px;border-bottom:1px solid #eee">${r[1]}</td></tr>`;
+      return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(goal.name)}</title><style>body{font-family:Arial;padding:20px;color:#111}table{width:100%;border-collapse:collapse}</style></head><body><h2>GoalPlanner Report</h2><table>${tableRows}</table><p>Generated: ${new Date().toLocaleString()}</p></body></html>`;
+    }
+
+    // ---------- helpers ----------
+    function escapeHtml(str){ return String(str).replace(/[&<>"']/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[s]); }
+
+    // ---------- reset inputs ----------
+    $('resetBtn').addEventListener('click', ()=>{
+      $('monthlyIncome').value=''; $('yearlyPassive').value=''; $('monthlyLiabilities').value=''; $('incomeGrowth').value='8';
+      $('investReturn').value='7'; $('monthlySaving').value=''; qsa('.cf').forEach(i=>i.value=''); computeCashflowTotal(); $('useLoan').value='no'; $('loanInputs').style.display='none'; $('targetDate').value=''; $('results').style.display='none';
+    });
+
+    // ---------- initial load ----------
+    function init(){
+      loadState();
+      refreshProfileSelect();
+      // hide app until profile opened
+      $('appStage').style.display = 'none';
+      $('profileStage').style.display = 'block';
+      // attach compute button
+      $('computeBtn').addEventListener('click', compute);
+      // try loading last opened profile if exists (friendly)
+      const keys = Object.keys(state.profiles);
+      if(keys.length===1){
+        // auto-open the only profile
+        openProfile(keys[0]);
+      }
+    }
+    init();
+
+    // small safety: ensure a liquidSavings input exists (not in UI but used above)
+    // We'll create a hidden input to optionally hold liquid savings if user wants to add later
+    (function ensureHiddenLiquid(){
+      if(!$('liquidSavings')){
+        const inp = document.createElement('input'); inp.id='liquidSavings'; inp.type='number'; inp.style.display='none'; document.body.appendChild(inp);
+      }
+    })();
+
+    // ---------- end ----------
+  </script>
+</body>
+</html>
